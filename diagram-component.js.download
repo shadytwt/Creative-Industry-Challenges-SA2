@@ -1,0 +1,322 @@
+if (typeof React === 'undefined' || typeof ReactDOM === 'undefined') {
+  var rootEl = document.getElementById('diagram-root');
+  if (rootEl && rootEl.insertAdjacentHTML) {
+    rootEl.insertAdjacentHTML('beforeend', '<div style="text-align:center;padding:3rem;color:#94a3b8;">Diagram loading... If this persists, please refresh the page.</div>');
+  }
+}
+
+const { useState, useEffect } = React;
+
+const Icon = function Icon(props) {
+  var name = props.name, size = props.size === undefined ? 24 : props.size;
+  var icons = {
+    task: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }),
+      React.createElement('path', { d: 'M8 9h8' }),
+      React.createElement('path', { d: 'M8 13h5' })
+    ),
+    info: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('circle', { cx: 12, cy: 12, r: 9 }),
+      React.createElement('path', { d: 'M12 8v1' }),
+      React.createElement('path', { d: 'M12 11v5' })
+    ),
+    'ai-brain': React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('path', { d: 'M9 12h.01' }),
+      React.createElement('path', { d: 'M15 12h.01' }),
+      React.createElement('path', { d: 'M9.5 9.5c-1.5 1-1.5 4 0 5' }),
+      React.createElement('path', { d: 'M14.5 9.5c1.5 1 1.5 4 0 5' }),
+      React.createElement('path', { d: 'M12 17v.5' }),
+      React.createElement('path', { d: 'M8.5 20h7' }),
+      React.createElement('path', { d: 'M12 22v-2' })
+    ),
+    switch: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('rect', { x: 3, y: 9, width: 18, height: 6, rx: 3 }),
+      React.createElement('circle', { cx: 8, cy: 12, r: 2, fill: '#0C2B4E', stroke: 'none' })
+    ),
+    bolt: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('path', { d: 'M13 2L6 14h6l-1 8 7-12h-6l1-8z', fill: '#0C2B4E', stroke: 'none' })
+    ),
+    user: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('circle', { cx: 12, cy: 8, r: 4 }),
+      React.createElement('path', { d: 'M4 20c1-4 6-6 8-6s7 2 8 6' })
+    ),
+    eye: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('path', { d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z' }),
+      React.createElement('circle', { cx: 12, cy: 12, r: 2, fill: '#0C2B4E', stroke: 'none' })
+    ),
+    flag: React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: '#0C2B4E', strokeWidth: 1.8 },
+      React.createElement('path', { d: 'M6 3v18' }),
+      React.createElement('path', { d: 'M6 3h10l-2 4 2 4H6' })
+    )
+  };
+  return icons[name] || null;
+};
+
+const NODE_DATA = {
+  start: {
+    label: "Task Starts",
+    icon: "task",
+    shortDesc: "Trigger detection initiates workflow",
+    aiInsight: "Pattern recognition identifies task type and routes to appropriate processing pipeline",
+    example: "New customer inquiry → Detected & categorized automatically"
+  },
+  gather: {
+    label: "Gather Info",
+    icon: "info",
+    shortDesc: "Collects data from connected systems",
+    aiInsight: "Validates completeness and enriches data before processing begins",
+    example: "Pulls customer history, preferences, and relevant context"
+  },
+  ai: {
+    label: "AI Decision",
+    icon: "ai-brain",
+    shortDesc: "Analyzes using ML models",
+    aiInsight: "Predicts optimal workflow path based on historical patterns",
+    example: "Determines if automation can handle or needs human expertise"
+  },
+  decision: {
+    label: "Complexity Check",
+    icon: "switch",
+    shortDesc: "Evaluates task complexity",
+    aiInsight: "95% accuracy on time-to-resolve predictions",
+    example: "Password reset → Auto | Custom quote → Human specialist"
+  },
+  auto: {
+    label: "Auto Action",
+    icon: "bolt",
+    shortDesc: "Executes without human intervention",
+    aiInsight: "Real-time validation ensures accuracy at every step",
+    example: "Sends confirmation, updates CRM, triggers follow-ups"
+  },
+  human: {
+    label: "Human Team",
+    icon: "user",
+    shortDesc: "Routes to appropriate team members",
+    aiInsight: "Skill-based expert matching for optimal resolution",
+    example: "Complex billing → Senior specialist with expertise"
+  },
+  learn: {
+    label: "Learn & Improve",
+    icon: "eye",
+    shortDesc: "Analyzes outcomes for optimization",
+    aiInsight: "Reinforcement learning updates models continuously",
+    example: "Notes successful resolutions and refines decision-making"
+  },
+  result: {
+    label: "Result Achieved",
+    icon: "flag",
+    shortDesc: "Task completed with documentation",
+    aiInsight: "Success metrics inform future improvements",
+    example: "Customer satisfied, analytics updated, insights logged"
+  }
+};
+
+const DesktopNode = function DesktopNode(props) {
+  var id = props.id, data = props.data, pos = props.pos, isExpanded = props.isExpanded, onClick = props.onClick, isMobile = props.isMobile, isSideNode = props.isSideNode, containerWidth = props.containerWidth;
+
+  if (isMobile && isSideNode && !isExpanded) {
+    return React.createElement('div', {
+      className: 'diagram-node desktop-node mobile-circle-node',
+      style: { left: pos.x + '%', top: pos.y + 'px', transform: 'translateX(-50%)' },
+      onClick: function () { return onClick(id); }
+    }, React.createElement('div', { className: 'circle-node-inner' }, React.createElement(Icon, { name: data.icon, size: 20 })));
+  }
+
+  var nodeWidth;
+  if (isExpanded) {
+    nodeWidth = undefined;
+  } else {
+    nodeWidth = isSideNode && isMobile ? '180px' : '220px';
+  }
+
+  var classStr = 'diagram-node desktop-node ' + (isExpanded ? 'expanded' : '') + ' ' + (isSideNode && isMobile ? 'side-node-mobile' : '');
+
+  var header = React.createElement('div', { className: 'node-header' },
+    React.createElement('div', { className: 'node-icon' }, React.createElement(Icon, { name: data.icon, size: 20 })),
+    React.createElement('div', { className: 'node-label' }, data.label)
+  );
+
+  var content = null;
+  if (isExpanded) {
+    content = React.createElement('div', { className: 'node-content' },
+      React.createElement('div', { className: 'content-section' },
+        React.createElement('div', { className: 'content-section-title' }, 'Overview'),
+        React.createElement('p', { className: 'content-text' }, data.shortDesc)
+      ),
+      React.createElement('div', { className: 'content-section' },
+        React.createElement('div', { className: 'content-section-title' }, 'AI Insight'),
+        React.createElement('p', { className: 'content-text highlight' }, data.aiInsight)
+      ),
+      React.createElement('div', { className: 'content-section' },
+        React.createElement('div', { className: 'content-section-title' }, 'Example'),
+        React.createElement('p', { className: 'content-text example-text' }, data.example)
+      )
+    );
+  }
+
+  return React.createElement('div', {
+    className: classStr,
+    style: { left: pos.x + '%', top: pos.y + 'px', width: nodeWidth, transform: 'translateX(-50%)' },
+    onClick: function () { return onClick(id); }
+  }, header, content);
+};
+
+const DesktopEdges = function DesktopEdges(props) {
+  var positions = props.positions, containerWidth = props.containerWidth, isMobile = props.isMobile;
+  var edges = [
+    { from: 'start', to: 'gather', id: 'e1' },
+    { from: 'gather', to: 'ai', id: 'e2' },
+    { from: 'ai', to: 'decision', id: 'e3' },
+    { from: 'decision', to: 'auto', id: 'e4a', curved: true },
+    { from: 'decision', to: 'human', id: 'e4b', curved: true },
+    { from: 'auto', to: 'learn', id: 'e5a' },
+    { from: 'human', to: 'learn', id: 'e5b' },
+    { from: 'learn', to: 'result', id: 'e6' }
+  ];
+
+  var edgePaths = edges.map(function (edge) {
+    var from = positions[edge.from];
+    var to = positions[edge.to];
+    var fromX = from.x / 100 * containerWidth;
+    var fromY = from.y + 42.5;
+    var toX = to.x / 100 * containerWidth;
+    var toY = to.y + 42.5;
+    var path;
+    if (edge.curved) {
+      var midY = (fromY + toY) / 2;
+      var controlX1 = fromX;
+      var controlY1 = midY;
+      var controlX2 = toX;
+      var controlY2 = midY;
+      path = 'M ' + fromX + ' ' + fromY + ' C ' + controlX1 + ' ' + controlY1 + ', ' + controlX2 + ' ' + controlY2 + ', ' + toX + ' ' + toY;
+    } else {
+      path = 'M ' + fromX + ' ' + fromY + ' L ' + toX + ' ' + toY;
+    }
+    return Object.assign({}, edge, { path: path });
+  });
+
+  var defs = React.createElement('defs', null, React.createElement('marker', { id: 'arrow', markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' }, React.createElement('path', { d: 'M0,0 L8,4 L0,8 z', fill: '#1D546C', opacity: 0.8 })));
+
+  var groups = edgePaths.map(function (edge, i) {
+    return React.createElement('g', { key: edge.id },
+      React.createElement('path', { d: edge.path, stroke: '#1D546C', strokeWidth: 6, fill: 'none', strokeOpacity: 0.1, strokeLinecap: 'round' }),
+      React.createElement('path', { id: 'path-' + i, d: edge.path, stroke: '#1D546C', strokeWidth: 2, fill: 'none', markerEnd: 'url(#arrow)', opacity: 0.7 }),
+      React.createElement('circle', { r: 3, fill: '#1D546C', stroke: '#fff', strokeWidth: 1, opacity: 0.9 },
+        React.createElement('animateMotion', { dur: '3s', repeatCount: 'indefinite' }, React.createElement('mpath', { href: '#path-' + i }))
+      )
+    );
+  });
+
+  return React.createElement('svg', { className: 'diagram-svg', style: { width: '100%', height: '100%' } }, defs, groups);
+};
+
+var Diagram = function Diagram() {
+  var _useState = useState(null), expandedNode = _useState[0], setExpandedNode = _useState[1];
+  var _useState2 = useState(window.innerWidth <= 768), isMobile = _useState2[0], setIsMobile = _useState2[1];
+  var _useState3 = useState(900), containerWidth = _useState3[0], setContainerWidth = _useState3[1];
+
+  useEffect(function () {
+    var handleResize = function handleResize() {
+      var mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        var vw = window.innerWidth;
+        var maxWidth = Math.min(vw - 40, 500);
+        setContainerWidth(maxWidth);
+      } else {
+        setContainerWidth(900);
+      }
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return function () { return window.removeEventListener('resize', handleResize); };
+  }, []);
+
+  var handleNodeClick = function handleNodeClick(nodeId) { setExpandedNode(function (prev) { return prev === nodeId ? null : nodeId; }); };
+
+  var positions = isMobile ? {
+    start: { x: 50, y: 40 },
+    gather: { x: 50, y: 160 },
+    ai: { x: 50, y: 280 },
+    decision: { x: 50, y: 400 },
+    auto: { x: 25, y: 540 },
+    human: { x: 75, y: 540 },
+    learn: { x: 50, y: 680 },
+    result: { x: 50, y: 820 }
+  } : {
+    start: { x: 50, y: 40 },
+    gather: { x: 50, y: 180 },
+    ai: { x: 50, y: 320 },
+    decision: { x: 50, y: 460 },
+    auto: { x: 22.22, y: 600 },
+    human: { x: 77.78, y: 600 },
+    learn: { x: 50, y: 740 },
+    result: { x: 50, y: 880 }
+  };
+
+  var containerStyle = { position: 'relative', width: '100%', maxWidth: isMobile ? '500px' : '900px', height: isMobile ? '920px' : '1000px', margin: '0 auto', padding: isMobile ? '0 20px' : '0' };
+
+  var decisionSimple = React.createElement('div', { className: 'decision-label label-simple', style: isMobile ? { left: '10%', top: '500px' } : {} }, 'Simple Tasks');
+  var decisionComplex = React.createElement('div', { className: 'decision-label label-complex', style: isMobile ? { right: '10%', top: '500px' } : {} }, 'Complex Tasks');
+
+  var nodes = Object.keys(NODE_DATA).map(function (nodeId) {
+    var isSideNode = nodeId === 'auto' || nodeId === 'human';
+    return React.createElement(DesktopNode, { key: nodeId, id: nodeId, data: NODE_DATA[nodeId], pos: positions[nodeId], isExpanded: expandedNode === nodeId, onClick: handleNodeClick, isMobile: isMobile, isSideNode: isSideNode, containerWidth: containerWidth });
+  });
+
+  return React.createElement('div', { className: 'diagram-desktop-wrapper', style: containerStyle }, React.createElement(DesktopEdges, { positions: positions, containerWidth: containerWidth, isMobile: isMobile }), decisionSimple, decisionComplex, nodes);
+};
+
+function initDiagram() {
+  var root = document.getElementById('diagram-root');
+  if (!root || !window.React || !window.ReactDOM) return;
+  try {
+    var reactRoot = ReactDOM.createRoot(root);
+    reactRoot.render(React.createElement(Diagram, null));
+  } catch (err) {}
+}
+
+let diagramInitialized = false;
+
+function initDiagramOnViewport() {
+  if (diagramInitialized) return;
+  
+  const root = document.getElementById('diagram-root');
+  if (!root) return;
+  
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && !diagramInitialized) {
+          diagramInitialized = true;
+          initDiagram();
+          observer.disconnect();
+        }
+      });
+    }, { rootMargin: '50px 0px', threshold: 0 });
+    
+    observer.observe(root);
+  } else {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDiagram);
+    } else {
+      initDiagram();
+    }
+    diagramInitialized = true;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.initDiagram = initDiagram;
+  initDiagramOnViewport();
+  
+  setTimeout(() => {
+    if (!diagramInitialized) {
+      const root = document.getElementById('diagram-root');
+      if (root && root.getBoundingClientRect().top < window.innerHeight * 2) {
+        diagramInitialized = true;
+        initDiagram();
+      }
+    }
+  }, 2000);
+}

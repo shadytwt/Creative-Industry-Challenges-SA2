@@ -1,0 +1,497 @@
+document.documentElement.classList.remove('no-js');
+document.documentElement.classList.add('js');
+
+const header = document.querySelector('header');
+if (header) {
+  const updateHeaderScroll = function() {
+    if (window.scrollY > 50) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  };
+  
+  updateHeaderScroll();
+  window._headerScrollHandler = updateHeaderScroll;
+}
+
+const loader = document.getElementById('loader');
+if (loader && document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() {
+    loader.classList.add('hidden');
+  });
+} else if (loader) {
+  loader.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const loader = document.getElementById('loader');
+  if (loader && !loader.classList.contains('hidden')) {
+    loader.classList.add('hidden');
+  }
+  
+  if (header && window._headerScrollHandler) {
+    let ticking = false;
+    const throttledHeaderScroll = function() {
+      if (!ticking) {
+        requestAnimationFrame(function() {
+          window._headerScrollHandler();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', throttledHeaderScroll, { passive: true });
+  }
+  
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    if (anchor.closest('form') || anchor.type === 'submit' || anchor.type === 'button' || anchor.hasAttribute('data-no-smooth')) {
+      return;
+    }
+    
+    anchor.addEventListener('click', function(e) {
+      const href = this.getAttribute('href');
+      
+      if (href === '#' || href === '#0') return;
+      
+      if (this.classList.contains('form-submit') || this.hasAttribute('onclick') || this.getAttribute('type') === 'submit') {
+        return;
+      }
+      
+      e.preventDefault();
+      const targetElement = document.querySelector(href);
+      
+      if (targetElement) {
+        const headerOffset = 80;
+        const elementPosition = targetElement.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+        
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+        
+        if (history.pushState) {
+          history.pushState(null, null, href);
+        }
+      }
+    });
+  });
+  
+  document.querySelectorAll('.faq-question').forEach(question => {
+    question.addEventListener('click', function() {
+      const item = this.parentElement;
+      const isActive = item.classList.contains('active');
+      
+      document.querySelectorAll('.faq-item').forEach(otherItem => {
+        if (otherItem !== item) {
+          otherItem.classList.remove('active');
+        }
+      });
+      
+      if (!isActive) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  });
+  
+  initWorkflowTooltips();
+  
+  if ('IntersectionObserver' in window) {
+    initScrollAnimations();
+  }
+  
+  function handleServicesGrid() {
+    const servicesGrid = document.querySelector('.services-grid');
+    if (!servicesGrid) return;
+    
+    function updateGridLayout() {
+      if (window.innerWidth <= 768) {
+        const featuredCard = servicesGrid.querySelector('.service-card.featured');
+        if (featuredCard) {
+          featuredCard.style.gridTemplateColumns = '1fr';
+        }
+      } else {
+        const featuredCard = servicesGrid.querySelector('.service-card.featured');
+        if (featuredCard) {
+          featuredCard.style.gridTemplateColumns = '1fr 1fr';
+        }
+      }
+    }
+    
+    updateGridLayout();
+    window.addEventListener('resize', updateGridLayout);
+  }
+  
+  handleServicesGrid();
+  
+  function handleApproachTimeline() {
+    const approachCards = document.querySelector('.approach-cards');
+    if (!approachCards) return;
+    
+    function updateTimeline() {
+      if (window.innerWidth <= 768) {
+        approachCards.style.paddingLeft = '40px';
+      } else {
+        approachCards.style.paddingLeft = '0';
+      }
+    }
+    
+    updateTimeline();
+    window.addEventListener('resize', updateTimeline);
+  }
+  
+  handleApproachTimeline();
+  
+  if (window.matchMedia('(hover: hover)').matches) {
+    const interactiveCards = document.querySelectorAll('.service-card, .benefit-item, .transparency-item, .sample-item');
+    
+    interactiveCards.forEach(card => {
+      card.addEventListener('mouseenter', function() {
+        this.style.transition = 'all 0.3s ease';
+      });
+      
+      card.addEventListener('mouseleave', function() {
+        this.style.transition = 'all 0.3s ease';
+      });
+    });
+  }
+  
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const menuOverlay = document.getElementById('menuOverlay');
+  const menuLinks = document.querySelectorAll('.menu-link');
+  const scrollIndicator = document.querySelector('.scroll-indicator');
+  const progressFill = document.querySelector('.scroll-progress-fill');
+  
+  if (hamburgerBtn && menuOverlay) {
+    hamburgerBtn.addEventListener('click', function() {
+      const isActive = menuOverlay.classList.contains('active');
+      
+      if (isActive) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
+    
+    function openMenu() {
+      menuOverlay.classList.add('active');
+      hamburgerBtn.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    }
+    
+    function closeMenu() {
+      menuOverlay.classList.remove('active');
+      hamburgerBtn.classList.remove('active');
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    }
+    
+    const menuCloseBtn = document.getElementById('menuCloseBtn');
+    if (menuCloseBtn) {
+      menuCloseBtn.addEventListener('click', function() {
+        closeMenu();
+      });
+    }
+    
+    menuLinks.forEach(link => {
+      link.addEventListener('click', function(e) {
+        const href = this.getAttribute('href');
+        
+        if (href && href.startsWith('#') && href !== '#') {
+          if (href === '#contact' || this.classList.contains('contact-link')) {
+            closeMenu();
+            return;
+          }
+          
+          e.preventDefault();
+          closeMenu();
+          
+          setTimeout(() => {
+            const targetElement = document.querySelector(href);
+            if (targetElement) {
+              const headerOffset = 80;
+              const elementPosition = targetElement.getBoundingClientRect().top;
+              const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+              
+              window.scrollTo({
+                top: offsetPosition,
+                behavior: 'smooth'
+              });
+              
+              if (history.pushState) {
+                history.pushState(null, null, href);
+              }
+            }
+          }, 300);
+        }
+      });
+    });
+    
+    menuOverlay.addEventListener('click', function(e) {
+      if (e.target === menuOverlay) {
+        closeMenu();
+      }
+    });
+    
+    function updateScrollIndicator() {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      
+      if (progressFill) {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const scrollPercent = Math.min(100, (scrollTop / docHeight) * 100);
+        const offset = 283 - (scrollPercent / 100) * 283;
+        progressFill.style.strokeDashoffset = offset;
+      }
+      
+      if (scrollIndicator) {
+        if (scrollTop > 150) {
+          scrollIndicator.classList.add('visible');
+        } else {
+          scrollIndicator.classList.remove('visible');
+        }
+      }
+    }
+    
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          updateScrollIndicator();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }, { passive: true });
+    
+    const scrollToTopBtn = document.querySelector('.scroll-to-top');
+    if (scrollToTopBtn) {
+      scrollToTopBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+        
+        if (history.pushState) {
+          history.pushState(null, null, window.location.pathname);
+        }
+      });
+    }
+    
+    updateScrollIndicator();
+  }
+});
+
+function initWorkflowTooltips() {
+  const stages = document.querySelectorAll('.stage');
+  
+  if (stages.length === 0) return;
+  
+  stages.forEach(stage => {
+    stage.addEventListener('click', function(e) {
+      e.stopPropagation();
+      
+      stages.forEach(otherStage => {
+        if (otherStage !== stage) {
+          otherStage.classList.remove('active');
+        }
+      });
+      
+      this.classList.toggle('active');
+    });
+  });
+  
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.stage')) {
+      stages.forEach(stage => {
+        stage.classList.remove('active');
+      });
+    }
+  });
+}
+
+function initScrollAnimations() {
+  const observerOptions = {
+    root: null,
+    rootMargin: '0px',
+    threshold: 0.1
+  };
+  
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, observerOptions);
+  
+  const animatedElements = document.querySelectorAll(
+    '.section-header, .service-card, .approach-item, .benefit-item, ' +
+    '.transparency-item, .sample-item, .workflow-card, .faq-item, .not-item, ' +
+    '.contact-info, .contact-form, .hero-title, .hero p, .hero-cta'
+  );
+  
+  animatedElements.forEach(el => {
+    observer.observe(el);
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(() => {
+    const root = document.getElementById('diagram-root');
+    if (root && root.children.length === 0) {
+      if (typeof window.initDiagram === 'function') {
+        try {
+          window.initDiagram();
+        } catch (err) {}
+      }
+    }
+  }, 1000);
+  
+  document.querySelectorAll('img').forEach(img => {
+    img.addEventListener('load', function() {
+      this.style.opacity = '1';
+      this.style.transform = 'translateY(0)';
+    });
+    
+    if (!img.complete) {
+      img.style.opacity = '0';
+      img.style.transform = 'translateY(10px)';
+      img.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    } else {
+      img.style.opacity = '1';
+      img.style.transform = 'translateY(0)';
+    }
+  });
+  
+  if ('IntersectionObserver' in window) {
+    initEnhancedSamples();
+  }
+  
+  if (window.innerWidth <= 768) {
+    initMobileAutoHover();
+  }
+});
+
+function initEnhancedSamples() {
+  setTimeout(() => {
+    const workflowCards = document.querySelectorAll('.workflow-card');
+    
+    if (!workflowCards || workflowCards.length === 0) return;
+    
+    const observerOptions = {
+      root: null,
+      rootMargin: '0px',
+      threshold: 0.15
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, index) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            if (entry.target) {
+              entry.target.classList.add('visible');
+            }
+          }, index * 150);
+        }
+      });
+    }, observerOptions);
+    
+    workflowCards.forEach(card => {
+      if (card) {
+        observer.observe(card);
+      }
+    });
+  }, 100);
+}
+
+function initMobileAutoHover() {
+  if (window.innerWidth > 768) return;
+  
+  const workflowCards = document.querySelectorAll('.workflow-card');
+  const approachCards = document.querySelectorAll('.approach-item');
+  const allCards = [...workflowCards, ...approachCards];
+  
+  if (allCards.length === 0) return;
+  
+  let activeCard = null;
+  let ticking = false;
+  
+  function findCardClosestToCenter() {
+    const viewportCenter = window.innerHeight / 2;
+    let closestCard = null;
+    let closestDistance = Infinity;
+    
+    allCards.forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const cardCenter = rect.top + (rect.height / 2);
+      const distance = Math.abs(cardCenter - viewportCenter);
+      
+      const isInViewport = rect.top < window.innerHeight && rect.bottom > 0;
+      
+      if (isInViewport && distance < closestDistance) {
+        closestDistance = distance;
+        closestCard = card;
+      }
+    });
+    
+    return closestCard;
+  }
+  
+  function updateActiveCard() {
+    const closestCard = findCardClosestToCenter();
+    
+    if (closestCard !== activeCard) {
+      if (activeCard) {
+        activeCard.classList.remove('in-view');
+      }
+      
+      if (closestCard) {
+        closestCard.classList.add('in-view');
+        activeCard = closestCard;
+      } else {
+        activeCard = null;
+      }
+    }
+    
+    ticking = false;
+  }
+  
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(updateActiveCard);
+      ticking = true;
+    }
+  }, { passive: true });
+  
+  updateActiveCard();
+  
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => {
+      if (window.innerWidth > 768) {
+        allCards.forEach(card => {
+          card.classList.remove('in-view');
+        });
+        activeCard = null;
+      } else {
+        updateActiveCard();
+      }
+    }, 250);
+  });
+}
+
+let mobileAutoHoverInitialized = false;
+window.addEventListener('resize', () => {
+  if (window.innerWidth <= 768 && !mobileAutoHoverInitialized) {
+    setTimeout(initMobileAutoHover, 100);
+    mobileAutoHoverInitialized = true;
+  } else if (window.innerWidth > 768) {
+    mobileAutoHoverInitialized = false;
+  }
+});
